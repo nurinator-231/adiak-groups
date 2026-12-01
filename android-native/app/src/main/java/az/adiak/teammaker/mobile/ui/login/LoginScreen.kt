@@ -56,6 +56,8 @@ fun LoginScreen(
     val colors = Adiak.colors
     var rawId by rememberSaveable { mutableStateOf(screen.lastId) }
     var password by rememberSaveable { mutableStateOf("") }
+    // A stale error must disappear as soon as the student starts fixing the input.
+    var edited by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -107,7 +109,7 @@ fun LoginScreen(
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = rawId,
-                        onValueChange = { rawId = it },
+                        onValueChange = { rawId = it; edited = true },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text(I18n.t("Your ID (for example ali.m)")) },
@@ -119,7 +121,7 @@ fun LoginScreen(
                     )
                     OutlinedTextField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = { password = it; edited = true },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text(I18n.t("Password")) },
@@ -129,10 +131,10 @@ fun LoginScreen(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { onLogin(rawId, password) }),
+                        keyboardActions = KeyboardActions(onDone = { edited = false; onLogin(rawId, password) }),
                     )
 
-                    if (screen.error != null) {
+                    if (screen.error != null && !edited) {
                         Text(
                             text = screen.error,
                             color = colors.danger,
@@ -142,7 +144,7 @@ fun LoginScreen(
 
                     PrimaryButton(
                         text = I18n.t("Log in"),
-                        onClick = { onLogin(rawId, password) },
+                        onClick = { edited = false; onLogin(rawId, password) },
                         loading = screen.busy,
                     )
                 }

@@ -45,7 +45,8 @@ fun AdiakCard(
     val colors = Adiak.colors
     val shape = RoundedCornerShape(AdiakRadius.card.dp)
     val inner: @Composable () -> Unit = {
-        Box(Modifier.padding(padding)) { content() }
+        // Column, not Box: cards routinely stack a title, a bar and a row of avatars.
+        Column(Modifier.fillMaxWidth().padding(padding)) { content() }
     }
     if (onClick != null) {
         Surface(

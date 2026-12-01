@@ -92,6 +92,12 @@ fun GroupsScreen(
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(8.dp))
+            Text(
+                text = I18n.t("Groups"),
+                style = MaterialTheme.typography.displayMedium,
+                color = colors.text,
+            )
+            Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

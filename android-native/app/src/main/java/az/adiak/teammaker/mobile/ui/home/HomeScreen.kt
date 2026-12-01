@@ -132,20 +132,21 @@ fun HomeScreen(
 
         AdiakCard(onClick = onOpenGroups) {
             if (group != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = I18n.t("You're in {g}", "g" to group.name),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.text,
-                        )
-                        Text(
-                            text = I18n.t("{a}/{b} members", "a" to members.size.toString(), "b" to group.capacity.toString()),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.secondary,
-                        )
-                    }
-                    if (group.hostId == me.id) Pill(text = I18n.t("you are the host"))
+                Column {
+                    Text(
+                        text = I18n.t("You're in {g}", "g" to group.name),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.text,
+                    )
+                    Text(
+                        text = I18n.t("{a}/{b} members", "a" to members.size.toString(), "b" to group.capacity.toString()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                    )
+                }
+                if (group.hostId == me.id) {
+                    Spacer(Modifier.height(6.dp))
+                    Pill(text = I18n.t("you are the host"))
                 }
                 Spacer(Modifier.height(10.dp))
                 CapacityBar(taken = members.size, capacity = group.capacity)
@@ -186,7 +187,7 @@ fun HomeScreen(
             val tags = snapshot.myTags
             if (tags.isEmpty()) {
                 EmptyBlock(
-                    title = I18n.t("No points yet"),
+                    title = I18n.t("No tags yet"),
                     body = I18n.t("Earn your first point"),
                 )
             } else {

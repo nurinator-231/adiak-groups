@@ -108,7 +108,7 @@ fun ProfileScreen(
             val tags = snapshot.myTags
             if (tags.isEmpty()) {
                 Text(
-                    text = I18n.t("No points yet"),
+                    text = I18n.t("No tags yet"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )

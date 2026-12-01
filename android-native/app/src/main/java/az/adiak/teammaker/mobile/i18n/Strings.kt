@@ -111,4 +111,13 @@ private val Az: Map<String, String> = mapOf(
         "Password changed ✓" to "Parol dəyişdirildi ✓",
         "New password" to "Yeni parol",
         "Type your class group number" to "Akademik qrup nömrənizi yazın",
+        "Build your presentation team" to "Təqdimat komandanı qur",
+        "Earn your first point" to "İlk xalını qazan",
+        "Leave your group first" to "Əvvəlcə qrupunuzdan çıxın",
+        "my group" to "mənim qrupum",
+        "Pick the class you study in. You can set it only once; an admin can change it later." to "Oxuduğunuz sinfi seçin. Bunu yalnız bir dəfə seçə bilərsiniz; sonra yalnız admin dəyişə bilər.",
+        "Tap a member to see their profile" to "Profilə baxmaq üçün üzvə toxunun",
+        "You are offline. Changes will not be saved." to "İnternet yoxdur. Dəyişikliklər saxlanmayacaq.",
+        "Your temporary password stops working after this." to "Müvəqqəti parolunuz bundan sonra işləməyəcək.",
+        "No tags yet" to "Hələ tag yoxdur",
 )
