@@ -51,7 +51,7 @@ import az.adiak.teammaker.mobile.data.Profile
 import az.adiak.teammaker.mobile.data.Snapshot
 import az.adiak.teammaker.mobile.i18n.I18n
 import az.adiak.teammaker.mobile.ui.components.AdiakCard
-import az.adiak.teammaker.mobile.ui.components.InitialAvatar
+import az.adiak.teammaker.mobile.util.Avatar
 import az.adiak.teammaker.mobile.ui.components.PrimaryButton
 import az.adiak.teammaker.mobile.ui.components.SectionHeader
 import az.adiak.teammaker.mobile.ui.theme.Adiak
@@ -236,7 +236,7 @@ fun ToolsScreen(
             ) {
                 when {
                     winner != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        InitialAvatar(winner.name, size = 44.dp)
+                        Avatar(winner.name, winner.avatar, size = 44.dp)
                         Text(
                             text = winner.name,
                             style = MaterialTheme.typography.titleLarge,

@@ -28,6 +28,22 @@ fun ago(raw: String?, now: Instant = Instant.now()): String {
     }
 }
 
+/** Timestamp of a chat bubble: device-local HH:mm (web uses the same short form). */
+fun clock(raw: String?, zone: ZoneId = ZoneId.systemDefault()): String {
+    val at = parseInstant(raw) ?: return ""
+    return at.atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+}
+
+/** Human byte size for an attachment chip. */
+fun sizeText(bytes: Int?): String {
+    val n = bytes ?: return ""
+    return when {
+        n >= 1_048_576 -> String.format(Locale.US, "%.1f MB", n / 1_048_576.0)
+        n >= 1024 -> "${n / 1024} KB"
+        else -> "$n B"
+    }
+}
+
 data class DayBar(val label: String, val value: Int)
 
 data class HistoryPoint(val label: String, val total: Int)

@@ -7,7 +7,7 @@ package az.adiak.teammaker.mobile.i18n
  *
  * Keys are the English source strings the web client uses, values are the
  * Azerbaijani translations from the same files, so both clients always say the
- * same thing. 756 entries.
+ * same thing. 762 entries.
  */
 
 enum class Lang(val code: String) {
@@ -80,6 +80,7 @@ private val Az: Map<String, String> = mapOf(
         "Add" to "Əlavə et",
         "Add criterion" to "Meyar əlavə et",
         "Add or remove time (minutes, e.g. 1 or -1):" to "Vaxt əlavə et və ya azalt (dəqiqə, məs. 1 və ya -1):",
+        "Add photo" to "Şəkil əlavə et",
         "Add points" to "Xal əlavə et",
         "Add this sticker to your collection?" to "Bu stiker kolleksiyana əlavə edilsin?",
         "Add time criterion" to "Vaxt meyarı əlavə et",
@@ -132,6 +133,7 @@ private val Az: Map<String, String> = mapOf(
         "Cast your vote in Requests" to "Səsinizi Müraciətlər bölməsində verin",
         "Change deadline" to "Son tarixi dəyiş",
         "Change password" to "Parolu dəyiş",
+        "Change photo" to "Şəkli dəyiş",
         "Changes requested" to "Düzəliş istənilib",
         "Changes requested: {title}" to "Düzəliş istənilir: {title}",
         "Chat" to "Çat",
@@ -174,6 +176,7 @@ private val Az: Map<String, String> = mapOf(
         "Copy" to "Kopyala",
         "Could not read that image" to "Şəkli oxumaq mümkün olmadı",
         "Could not read the file" to "Faylı oxumaq mümkün olmadı",
+        "Could not read the image" to "Şəkli oxumaq mümkün olmadı",
         "Could not read this image" to "Şəkil oxunmadı",
         "Could not start voice recording" to "Səs yazmaq başlamadı",
         "Create" to "Yarat",
@@ -475,6 +478,8 @@ private val Az: Map<String, String> = mapOf(
         "People" to "Şəxslər",
         "People who want to join {g}" to "{g} qrupuna qoşulmaq istəyənlər",
         "Photo" to "Şəkil",
+        "Photo removed" to "Şəkil silindi",
+        "Photo updated" to "Şəkil yeniləndi",
         "Pick" to "Seç",
         "Pick a file below and press “Submit as final”." to "Aşağıdan fayl seçib “Final kimi göndər” düyməsini basın.",
         "Pick someone" to "Birini seç",
@@ -531,6 +536,7 @@ private val Az: Map<String, String> = mapOf(
         "Remove" to "Sil",
         "Remove {name} from the group?" to "{name} qrupdan çıxarılsın?",
         "Remove <b>{name}</b>?" to "<b>{name}</b> qrupdan çıxarılsın?",
+        "Remove photo" to "Şəkli sil",
         "Remove the topic “{t}”? Students who chose it must choose again." to "“{t}” mövzusu silinsin? Onu seçən tələbələr yenidən seçməlidir.",
         "Removed" to "Silindi",
         "Removed from the group" to "Qrupdan çıxarıldı",

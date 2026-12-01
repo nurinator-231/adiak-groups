@@ -123,4 +123,28 @@ class SessionStore(private val context: Context) {
 
     suspend fun loadSnapshot(uid: String): String? =
         context.dataStore.data.first()[stringPreferencesKey("cache:$uid")]
+
+    /**
+     * Last message id the user has seen per channel. `message_reads` already covers
+     * group and DM channels, but the class-wide `all` channel has no receipts, so the
+     * unread badge for it is tracked on the device (same approach as the web app).
+     */
+    suspend fun seen(uid: String): Map<String, Long> {
+        val raw = context.dataStore.data.first()[stringPreferencesKey("seen:$uid")].orEmpty()
+        if (raw.isEmpty()) return emptyMap()
+        return raw.split(';').mapNotNull { part ->
+            val at = part.lastIndexOf('=')
+            if (at <= 0) return@mapNotNull null
+            val id = part.substring(at + 1).toLongOrNull() ?: return@mapNotNull null
+            part.substring(0, at) to id
+        }.toMap()
+    }
+
+    suspend fun markSeen(uid: String, channel: String, id: Long) {
+        val current = seen(uid).toMutableMap()
+        if ((current[channel] ?: 0L) >= id) return
+        current[channel] = id
+        val payload = current.entries.joinToString(";") { "${it.key}=${it.value}" }
+        context.dataStore.edit { it[stringPreferencesKey("seen:$uid")] = payload }
+    }
 }

@@ -11,6 +11,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -142,14 +143,58 @@ class SupabaseApi(
         ascending: Boolean = true,
         limit: Int? = null,
         eq: Map<String, String> = emptyMap(),
+        /** Extra PostgREST filters already in `column=op.value` form, e.g. "id" to "gt.42". */
+        filters: List<Pair<String, String>> = emptyList(),
     ): String {
         val q = buildString {
             append("select=").append(select)
             eq.forEach { (k, v) -> append("&").append(k).append("=eq.").append(v) }
+            filters.forEach { (k, v) -> append("&").append(k).append("=").append(v) }
             if (order != null) append("&order=").append(order).append(if (ascending) ".asc" else ".desc")
             if (limit != null) append("&limit=").append(limit)
         }
         return authedGet("$baseUrl/rest/v1/$table?$q")
+    }
+
+    // ---------- storage ----------
+
+    /** Uploads bytes to a bucket path as the signed-in user (same buckets as the web app). */
+    suspend fun upload(bucket: String, path: String, bytes: ByteArray, mime: String) {
+        val resp = authedRaw(attempt = 2) {
+            http.put("$baseUrl/storage/v1/object/$bucket/$path") {
+                header("apikey", anonKey)
+                header(HttpHeaders.Authorization, "Bearer ${token()}")
+                header("x-upsert", "true")
+                contentType(ContentType.parse(mime))
+                setBody(bytes)
+            }
+        }
+        val text = resp.bodyAsText()
+        if (!resp.status.isSuccess()) throw parseError(resp.status.value, text)
+    }
+
+    suspend fun download(bucket: String, path: String): ByteArray {
+        val resp = authedRaw(attempt = 2) {
+            http.get("$baseUrl/storage/v1/object/$bucket/$path") {
+                header("apikey", anonKey)
+                header(HttpHeaders.Authorization, "Bearer ${token()}")
+            }
+        }
+        if (!resp.status.isSuccess()) throw parseError(resp.status.value, resp.bodyAsText())
+        return resp.bodyAsBytes()
+    }
+
+    private suspend fun authedRaw(attempt: Int, call: suspend () -> HttpResponse): HttpResponse {
+        val resp = try {
+            call()
+        } catch (e: IOException) {
+            throw ApiException(0, "network", e.message ?: "network error")
+        }
+        if (resp.status.value == 401 && attempt > 1) {
+            refreshLock.withLock { runCatching { refresh() } }
+            return authedRaw(attempt - 1, call)
+        }
+        return resp
     }
 
     suspend fun rpc(fn: String, body: JsonObject = JsonObject(emptyMap())): String {
@@ -162,6 +207,20 @@ class SupabaseApi(
                 setBody(body.toString())
             }
             resp
+        }
+    }
+
+    /** POST /rest/v1/<table> — used only where the web client inserts a row directly. */
+    suspend fun insert(table: String, row: JsonObject) {
+        authed(attempt = 2) {
+            val token = token()
+            http.post("$baseUrl/rest/v1/$table") {
+                header("apikey", anonKey)
+                header(HttpHeaders.Authorization, "Bearer $token")
+                header("Prefer", "return=minimal")
+                contentType(ContentType.Application.Json)
+                setBody(row.toString())
+            }
         }
     }
 

@@ -41,7 +41,7 @@ import az.adiak.teammaker.mobile.i18n.I18n
 import az.adiak.teammaker.mobile.ui.components.AdiakCard
 import az.adiak.teammaker.mobile.ui.components.CapacityBar
 import az.adiak.teammaker.mobile.ui.components.EmptyBlock
-import az.adiak.teammaker.mobile.ui.components.InitialAvatar
+import az.adiak.teammaker.mobile.util.Avatar
 import az.adiak.teammaker.mobile.ui.components.MiniBars
 import az.adiak.teammaker.mobile.ui.components.Pill
 import az.adiak.teammaker.mobile.ui.components.PrimaryButton
@@ -86,7 +86,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            InitialAvatar(me.name, size = 44.dp)
+            Avatar(me.name, me.avatar, size = 44.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(
                     text = I18n.t("Welcome, {name}", "name" to me.name.substringBefore(" ")),
@@ -189,7 +189,7 @@ fun HomeScreen(
                 if (members.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        members.take(6).forEach { m -> InitialAvatar(m.name, size = 30.dp) }
+                        members.take(6).forEach { m -> Avatar(m.name, m.avatar, size = 30.dp) }
                         if (members.size > 6) {
                             Text(
                                 text = "+${members.size - 6}",
@@ -363,7 +363,7 @@ private fun Podium(cohort: List<Profile>, meId: String) {
                         fontSize = 20.sp,
                         modifier = Modifier.padding(end = 10.dp),
                     )
-                    InitialAvatar(profile.name, size = 34.dp)
+                    Avatar(profile.name, profile.avatar, size = 34.dp)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(
                             text = if (profile.id == meId) "${profile.name} · ${I18n.t("You")}" else profile.name,

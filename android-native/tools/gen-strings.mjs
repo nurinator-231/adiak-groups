@@ -42,6 +42,12 @@ const nativeOnly = {
   "Copy": "Kopyala",
   "Copied": "Kopyalandı",
   "Total": "Cəmi",
+  "Add photo": "Şəkil əlavə et",
+  "Change photo": "Şəkli dəyiş",
+  "Remove photo": "Şəkli sil",
+  "Photo updated": "Şəkil yeniləndi",
+  "Photo removed": "Şəkil silindi",
+  "Could not read the image": "Şəkli oxumaq mümkün olmadı",
 };
 
 /** Reads the object literal that starts at [open] (the index of `{`). */

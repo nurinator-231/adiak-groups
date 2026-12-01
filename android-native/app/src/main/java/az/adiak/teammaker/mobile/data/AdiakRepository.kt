@@ -174,4 +174,204 @@ class AdiakRepository(
     suspend fun cachedSnapshot(uid: String): Snapshot? = runCatching {
         store.loadSnapshot(uid)?.let { api.json.decodeFromString(SnapshotDto.serializer(), it).toSnapshot() }
     }.getOrNull()
+
+    // ---------- chat ----------
+
+    /** Latest [limit] messages of a channel (oldest first, ready for a chat list). */
+    suspend fun messagesLatest(channel: String, limit: Int = 120): List<Message> = runCatching {
+        val raw = api.select("messages", "*", order = "id", ascending = false, limit = limit, eq = mapOf("channel" to channel))
+        api.json.decodeFromString<List<Message>>(raw).reversed()
+    }.getOrDefault(emptyList())
+
+    /** Messages newer than [afterId], oldest first — the polling step. */
+    suspend fun messagesAfter(channel: String, afterId: Long): List<Message> = runCatching {
+        val raw = api.select(
+            "messages",
+            "*",
+            order = "id",
+            ascending = true,
+            eq = mapOf("channel" to channel),
+            filters = listOf("id" to "gt.$afterId"),
+        )
+        api.json.decodeFromString<List<Message>>(raw)
+    }.getOrDefault(emptyList())
+
+    suspend fun reactionsFor(msgIds: List<Long>): List<Reaction> {
+        if (msgIds.isEmpty()) return emptyList()
+        return runCatching {
+            val raw = api.select(
+                "msg_reactions",
+                "*",
+                limit = 3000,
+                filters = listOf("msg_id" to "in.(${msgIds.joinToString(",")})"),
+            )
+            api.json.decodeFromString<List<Reaction>>(raw)
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun reads(channel: String): List<ReadReceipt> = runCatching {
+        api.json.decodeFromString<List<ReadReceipt>>(
+            api.select("message_reads", "channel,user_id,last_read_id,read_at", eq = mapOf("channel" to channel)),
+        )
+    }.getOrDefault(emptyList())
+
+    /** My own receipts across channels, used for the unread badges in the chat list. */
+    suspend fun myReads(uid: String): Map<String, Long> = runCatching {
+        val raw = api.select(
+            "message_reads",
+            "channel,user_id,last_read_id",
+            limit = 500,
+            eq = mapOf("user_id" to uid),
+        )
+        api.json.decodeFromString<List<ReadReceipt>>(raw).associate { it.channel to it.lastReadId }
+    }.getOrDefault(emptyMap())
+
+    /**
+     * Newest message id per channel for the conversation list. PostgREST has no GROUP BY,
+     * so this mirrors the web client: it loads the newest page and keeps the last row per channel.
+     */
+    suspend fun recentMessages(limit: Int = 300): List<Message> = runCatching {
+        val raw = api.select("messages", "id,channel,sender,body,created_at,file_type,deleted", order = "id", ascending = false, limit = limit)
+        api.json.decodeFromString<List<Message>>(raw)
+    }.getOrDefault(emptyList())
+
+    suspend fun lastSeen(): Map<String, String> = runCatching {
+        val raw = api.select("user_presence", "user_id,last_seen_at", limit = 2000)
+        api.json.decodeFromString<List<UserPresence>>(raw).associate { it.userId to it.lastSeenAt }
+    }.getOrDefault(emptyMap())
+
+    suspend fun presencePing(active: Boolean = true) {
+        runCatching { api.rpc("presence_ping", buildJsonObject { put("active", active) }) }
+    }
+
+    suspend fun presenceBye() {
+        runCatching { api.rpc("presence_bye") }
+    }
+
+    suspend fun sendMessage(channel: String, body: String, classTag: String? = null) {
+        api.rpc(
+            "send_message",
+            buildJsonObject {
+                put("ch", channel)
+                put("body", body)
+                put("cls", classTag?.let(::JsonPrimitive) ?: JsonNull)
+            },
+        )
+    }
+
+    suspend fun sendReply(channel: String, body: String, replyTo: Long, classTag: String? = null) {
+        api.rpc(
+            "send_reply",
+            buildJsonObject {
+                put("ch", channel)
+                put("body", body)
+                put("rep", JsonPrimitive(replyTo))
+                put("cls", classTag?.let(::JsonPrimitive) ?: JsonNull)
+            },
+        )
+    }
+
+    suspend fun editMessage(id: Long, body: String) {
+        api.rpc(
+            "edit_message",
+            buildJsonObject {
+                put("mid", JsonPrimitive(id))
+                put("b", body)
+            },
+        )
+    }
+
+    suspend fun deleteMessage(id: Long) {
+        api.rpc("delete_message", buildJsonObject { put("mid", JsonPrimitive(id)) })
+    }
+
+    suspend fun toggleReaction(id: Long, emoji: String) {
+        api.rpc(
+            "toggle_reaction",
+            buildJsonObject {
+                put("mid", JsonPrimitive(id))
+                put("e", emoji)
+            },
+        )
+    }
+
+    /** Read receipt for [channel] up to (and including) [messageId]. `all` has no receipts. */
+    suspend fun markRead(channel: String, messageId: Long) {
+        runCatching {
+            api.rpc(
+                "mark_read",
+                buildJsonObject {
+                    put("ch", channel)
+                    put("mid", JsonPrimitive(messageId))
+                },
+            )
+        }
+    }
+
+    /** Uploads to the `chat-files` bucket under this user's own folder (the RPC checks the prefix). */
+    suspend fun uploadChatFile(uid: String, name: String, bytes: ByteArray, mime: String): String {
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(60)
+        val path = "$uid/${System.currentTimeMillis()}-$safe"
+        api.upload("chat-files", path, bytes, mime)
+        return path
+    }
+
+    suspend fun sendFile(
+        channel: String,
+        path: String,
+        name: String,
+        mime: String,
+        size: Int,
+        caption: String?,
+        classTag: String? = null,
+    ) {
+        api.rpc(
+            "send_file",
+            buildJsonObject {
+                put("ch", channel)
+                put("path", path)
+                put("fname", name)
+                put("ftype", mime)
+                put("fsize", JsonPrimitive(size))
+                put("caption", caption?.let(::JsonPrimitive) ?: JsonNull)
+            },
+        )
+    }
+
+    suspend fun downloadChatFile(path: String): ByteArray? = runCatching { api.download("chat-files", path) }.getOrNull()
+
+    suspend fun stickers(): List<Sticker> = runCatching {
+        api.json.decodeFromString<List<Sticker>>(api.select("stickers", "*", order = "id", ascending = false))
+    }.getOrDefault(emptyList())
+
+    suspend fun uploadSticker(uid: String, bytes: ByteArray, mime: String): String {
+        val ext = mime.substringAfter('/', "png").take(5)
+        val path = "$uid/${System.currentTimeMillis()}.$ext"
+        api.upload("stickers", path, bytes, mime)
+        return path
+    }
+
+    suspend fun sendSticker(channel: String, stickerId: Long, classTag: String? = null) {
+        api.rpc(
+            "send_sticker",
+            buildJsonObject {
+                put("ch", channel)
+                put("sid", JsonPrimitive(stickerId))
+                put("cls", classTag?.let(::JsonPrimitive) ?: JsonNull)
+            },
+        )
+    }
+
+    suspend fun addSticker(path: String) {
+        // Web: add_sticker(pth) after the upload; the RPC checks the object exists in the bucket.
+        api.rpc("add_sticker", buildJsonObject { put("pth", path) })
+    }
+
+    suspend fun downloadSticker(path: String): ByteArray? = runCatching { api.download("stickers", path) }.getOrNull()
 }
+
+@kotlinx.serialization.Serializable
+data class UserPresence(
+    @kotlinx.serialization.SerialName("user_id") val userId: String,
+    @kotlinx.serialization.SerialName("last_seen_at") val lastSeenAt: String,
+)

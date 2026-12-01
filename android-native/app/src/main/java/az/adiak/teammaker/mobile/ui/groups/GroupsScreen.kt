@@ -42,7 +42,7 @@ import az.adiak.teammaker.mobile.i18n.I18n
 import az.adiak.teammaker.mobile.ui.components.AdiakCard
 import az.adiak.teammaker.mobile.ui.components.CapacityBar
 import az.adiak.teammaker.mobile.ui.components.EmptyBlock
-import az.adiak.teammaker.mobile.ui.components.InitialAvatar
+import az.adiak.teammaker.mobile.util.Avatar
 import az.adiak.teammaker.mobile.ui.components.Pill
 import az.adiak.teammaker.mobile.ui.components.PrimaryButton
 import az.adiak.teammaker.mobile.ui.components.adiakTextFieldColors
@@ -253,7 +253,7 @@ private fun GroupCard(snapshot: Snapshot, group: Group, onClick: () -> Unit) {
         if (members.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                members.take(8).forEach { member -> InitialAvatar(member.name, size = 26.dp) }
+                members.take(8).forEach { member -> Avatar(member.name, member.avatar, size = 26.dp) }
             }
         }
     }
@@ -294,7 +294,7 @@ private fun GroupSheet(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    InitialAvatar(member.name, size = 34.dp)
+                    Avatar(member.name, member.avatar, size = 34.dp)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(
                             text = if (member.id == me.id) "${member.name} · ${I18n.t("You")}" else member.name,

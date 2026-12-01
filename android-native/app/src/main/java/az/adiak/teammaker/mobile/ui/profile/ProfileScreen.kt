@@ -1,6 +1,9 @@
 package az.adiak.teammaker.mobile.ui.profile
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,10 +35,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,11 +59,13 @@ import az.adiak.teammaker.mobile.i18n.Lang
 import az.adiak.teammaker.mobile.ui.components.AdiakCard
 import az.adiak.teammaker.mobile.ui.components.AdiakProgress
 import az.adiak.teammaker.mobile.ui.components.EmptyBlock
-import az.adiak.teammaker.mobile.ui.components.InitialAvatar
 import az.adiak.teammaker.mobile.ui.components.MiniBars
 import az.adiak.teammaker.mobile.ui.components.Pill
 import az.adiak.teammaker.mobile.ui.components.SectionHeader
 import az.adiak.teammaker.mobile.ui.components.SettingRow
+import az.adiak.teammaker.mobile.util.Avatar
+import az.adiak.teammaker.mobile.util.encodeAvatar
+import kotlinx.coroutines.launch
 import az.adiak.teammaker.mobile.ui.components.adiakTextFieldColors
 import az.adiak.teammaker.mobile.ui.theme.Adiak
 import az.adiak.teammaker.mobile.ui.theme.ThemeMode
@@ -75,6 +84,8 @@ fun ProfileScreen(
     onLang: (Lang) -> Unit,
     onLogout: () -> Unit,
     onUpdateName: (String) -> Unit,
+    onAvatar: (String) -> Unit,
+    onRemoveAvatar: () -> Unit,
     onChangePassword: (String, String, (String?) -> Unit) -> Unit,
 ) {
     val colors = Adiak.colors
@@ -82,6 +93,20 @@ fun ProfileScreen(
     var confirmLogout by remember { mutableStateOf(false) }
     var editingName by remember { mutableStateOf(false) }
     var changingPassword by remember { mutableStateOf(false) }
+    var avatarBusy by remember { mutableStateOf(false) }
+    var avatarError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        avatarBusy = true
+        avatarError = null
+        scope.launch {
+            val dataUrl = encodeAvatar(context, uri)
+            avatarBusy = false
+            if (dataUrl == null) avatarError = I18n.t("Could not read the image") else onAvatar(dataUrl)
+        }
+    }
     val group = snapshot.groups.firstOrNull { it.id == me.groupId }
     val rank = remember(me.points) { rankOf(me.points) }
     val week: List<DayBar> = remember(snapshot.pointEvents, me.id) { snapshot.weekBars() }
@@ -101,7 +126,21 @@ fun ProfileScreen(
         // ---------- identity ----------
         AdiakCard(padding = 18.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                InitialAvatar(me.name, size = 76.dp)
+                Box(contentAlignment = Alignment.Center) {
+                    Avatar(
+                        name = me.name,
+                        avatar = me.avatar,
+                        size = 76.dp,
+                        modifier = Modifier.clickable(enabled = !avatarBusy) { pickPhoto.launch("image/*") },
+                    )
+                    if (avatarBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            strokeWidth = 2.dp,
+                            color = colors.primaryText,
+                        )
+                    }
+                }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -128,6 +167,22 @@ fun ProfileScreen(
                         if (me.role != "student") Pill(text = me.role)
                     }
                 }
+            }
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(onClick = { pickPhoto.launch("image/*") }, enabled = !avatarBusy) {
+                    Text(if (me.avatar.isNullOrBlank()) I18n.t("Add photo") else I18n.t("Change photo"))
+                }
+                if (!me.avatar.isNullOrBlank()) {
+                    TextButton(onClick = onRemoveAvatar, enabled = !avatarBusy) {
+                        Text(I18n.t("Remove photo"), color = colors.danger)
+                    }
+                }
+            }
+            avatarError?.let {
+                Text(it, color = colors.danger, style = MaterialTheme.typography.labelMedium)
             }
         }
 

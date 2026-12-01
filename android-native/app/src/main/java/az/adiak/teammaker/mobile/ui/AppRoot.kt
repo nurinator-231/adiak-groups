@@ -2,13 +2,17 @@ package az.adiak.teammaker.mobile.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -28,10 +32,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import az.adiak.teammaker.mobile.container
 import az.adiak.teammaker.mobile.i18n.I18n
+import az.adiak.teammaker.mobile.ui.chat.ChatListScreen
+import az.adiak.teammaker.mobile.ui.chat.ChatThreadScreen
+import az.adiak.teammaker.mobile.ui.chat.ChatViewModel
+import az.adiak.teammaker.mobile.ui.chat.ChatViewModelFactory
+import az.adiak.teammaker.mobile.ui.components.ChatBubbleIcon
 import az.adiak.teammaker.mobile.ui.components.EmptyBlock
 import az.adiak.teammaker.mobile.ui.components.LoadingBlock
 import az.adiak.teammaker.mobile.ui.groups.GroupsScreen
@@ -126,8 +138,15 @@ private fun MainScaffold(
     var createGroup by remember { mutableStateOf(false) }
     val tools = remember { ToolsState() }
     val unread = screen.notes.count { it.unread }
+    val context = LocalContext.current
+    val chatVm: ChatViewModel = viewModel(factory = ChatViewModelFactory(context.applicationContext.container))
+    val chatState by chatVm.state.collectAsStateWithLifecycle()
 
     ToolsTicker(tools)
+
+    LaunchedEffect(screen.snapshot.me.id, tab) {
+        chatVm.bind(screen.snapshot)
+    }
 
     LaunchedEffect(showNotes) {
         if (showNotes) viewModel.loadNotes()
@@ -143,9 +162,21 @@ private fun MainScaffold(
         return
     }
 
+    if (chatState.thread != null) {
+        ChatThreadScreen(
+            vm = chatVm,
+            repo = context.applicationContext.container.repo,
+            state = chatState,
+            me = screen.snapshot.me,
+            onBack = chatVm::close,
+        )
+        return
+    }
+
     val tabs = listOf(
         I18n.t("Home") to Icons.Filled.Home,
         I18n.t("Groups") to Icons.Filled.List,
+        I18n.t("Chat") to ChatBubbleIcon,
         I18n.t("Tools") to Icons.Filled.Build,
         I18n.t("Profile") to Icons.Filled.Person,
     )
@@ -159,8 +190,27 @@ private fun MainScaffold(
                     NavigationBarItem(
                         selected = tab == index,
                         onClick = { tab = index },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
+                        icon = {
+                            if (index == 2 && chatState.unreadTotal > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(containerColor = colors.danger, contentColor = colors.onPrimary) {
+                                            Text(if (chatState.unreadTotal > 9) "9+" else chatState.unreadTotal.toString())
+                                        }
+                                    },
+                                ) { Icon(icon, contentDescription = label) }
+                            } else {
+                                Icon(icon, contentDescription = label)
+                            }
+                        },
+                        label = {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = colors.navActiveText,
                             selectedTextColor = colors.primaryText,
@@ -198,7 +248,13 @@ private fun MainScaffold(
                     onOpenConsumed = { createGroup = false },
                 )
 
-                2 -> ToolsScreen(
+                2 -> ChatListScreen(
+                    state = chatState,
+                    me = screen.snapshot.me,
+                    onOpen = chatVm::open,
+                )
+
+                3 -> ToolsScreen(
                     snapshot = screen.snapshot,
                     activeClass = screen.activeClass,
                     state = tools,
@@ -213,6 +269,8 @@ private fun MainScaffold(
                     onLang = viewModel::setLang,
                     onLogout = viewModel::logout,
                     onUpdateName = viewModel::updateName,
+                    onAvatar = viewModel::updateAvatar,
+                    onRemoveAvatar = viewModel::removeAvatar,
                     onChangePassword = viewModel::changePassword,
                 )
             }

@@ -352,6 +352,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         mutate(I18n.t("Saved")) { repo.updateMe(name = clean) }
     }
 
+    /** Saves the picked picture as a data URL (same shape the web canvas produces). */
+    fun updateAvatar(dataUrl: String) {
+        if (dataUrl.isBlank()) return
+        mutate(I18n.t("Photo updated")) { repo.updateMe(avatar = dataUrl) }
+    }
+
+    /** `update_me` coalesces nulls, so an empty string is the way to clear the picture. */
+    fun removeAvatar() {
+        mutate(I18n.t("Photo removed")) { repo.updateMe(avatar = "") }
+    }
+
     // ---------- notifications ----------
 
     private fun updateMain(block: (Screen.Main) -> Screen.Main) {
@@ -427,18 +438,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(toast = text)
     }
 
-    private fun errorText(e: ApiException): String = when {
-        e.isNetwork -> I18n.t("No connection to the server. Check your internet.")
-        e.isAuth -> I18n.t("Wrong ID or password")
-        else -> translateServerMessage(e.rawMessage)
-            ?: I18n.t("Something went wrong. Please try again.")
-    }
-
-    /** Server RPC errors are English; reuse the AZ map when it has the sentence. */
-    private fun translateServerMessage(msg: String): String? {
-        if (msg.isBlank()) return null
-        return if (I18n.lang == Lang.En) msg else msg.takeIf { I18n.known(it) }
-    }
+    private fun errorText(e: ApiException): String = az.adiak.teammaker.mobile.i18n.errorText(e)
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
