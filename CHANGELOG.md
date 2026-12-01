@@ -3,6 +3,38 @@
 butun qeydolunasi deyisiklikler buradadi
 format keep a changelog tipindedi
 
+## [Unreleased] — native Android client 2.0.0
+
+Native Kotlin + Compose client in `android-native/` (`az.adiak.teammaker.mobile`). The Capacitor app in
+`android/` is untouched and both install side by side. No new tables, RPCs, policies or buckets: the client
+only uses the surface the web app already calls.
+
+### Added
+
+- Sign-in with a bare student ID, first-login password change, single-device `claim_session`, and
+  `my_access` routing for students and staff.
+- Home: points, class rank, class average, podium, group card, weekly points chart.
+- Groups: search, filters, capacity, members with avatars, join / leave / cancel, create group.
+- Chat: class, group and direct channels, replies, reactions, edit and delete, read receipts,
+  photo and file attachments, stickers, unread badges.
+- Notifications: `notes_list` panel, unread badge, mark as read.
+- Tools: presentation timer with presets, random picker with speaking-order export.
+- Profile: wide layout, display name, profile photo from the gallery (add / change / remove),
+  rank progress, points history, medals, appearance, language, sounds, password change, log out.
+- Full Azerbaijani UI: all 762 dictionary keys of the web app are generated into the client.
+- `android-native.yml` CI workflow: unit tests, debug APK, font and permission checks.
+
+### Changed
+
+- Android version 2.0.0 (versionCode 2).
+
+### Notes
+
+- Both OFL families ship as variable TTFs because Android cannot render the vendored WOFF2 subsets;
+  licenses live in `android-native/fonts/`.
+- Chat polls the open thread every 2.5 s; the `room` realtime channel is the next step.
+- The launcher icon is a placeholder until the brand mark is approved.
+
 ## [Unreleased] — ADIAK 1.2 (branch `claude/loving-bell-1ydez1`, not deployed)
 
 ### Added
