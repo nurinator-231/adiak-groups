@@ -250,8 +250,94 @@ fun EmptyBlock(title: String, body: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Thin capacity bar: used by the group cards. */
+/** Rounded progress track: rank ladder, capacity and weekly gain all use it. */
 @Composable
+fun AdiakProgress(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = 8.dp,
+    color: Color? = null,
+) {
+    val colors = Adiak.colors
+    val ratio = progress.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(colors.border, RoundedCornerShape(height / 2)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(ratio)
+                .height(height)
+                .background(color ?: colors.primaryFill, RoundedCornerShape(height / 2)),
+        )
+    }
+}
+
+/** Compact bar chart: one bar per day, value label under it. */
+@Composable
+fun MiniBars(
+    values: List<Int>,
+    labels: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    val colors = Adiak.colors
+    val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+    Row(
+        modifier = modifier.fillMaxWidth().height(96.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        values.forEachIndexed { index, value ->
+            val ratio = (value.toFloat() / max).coerceIn(0.04f, 1f)
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                if (value > 0) {
+                    Text(
+                        text = value.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.secondary,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height((56 * ratio).dp)
+                        .background(
+                            if (value > 0) colors.primaryFill else colors.border,
+                            RoundedCornerShape(6.dp),
+                        ),
+                )
+                Text(
+                    text = labels.getOrElse(index) { "" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.secondary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Label + trailing control, used by the settings sections. */
+@Composable
+fun SettingRow(label: String, content: @Composable () -> Unit) {
+    val colors = Adiak.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.text)
+        content()
+    }
+}
+
+/** Thin capacity bar: used by the group cards. */@Composable
 fun CapacityBar(taken: Int, capacity: Int, modifier: Modifier = Modifier) {
     val colors = Adiak.colors
     val ratio = if (capacity <= 0) 0f else (taken.toFloat() / capacity).coerceIn(0f, 1f)

@@ -2,6 +2,7 @@ package az.adiak.teammaker.mobile.ui.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,10 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -27,18 +35,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import az.adiak.teammaker.mobile.BuildConfig
+import az.adiak.teammaker.mobile.data.DayBar
 import az.adiak.teammaker.mobile.data.Snapshot
+import az.adiak.teammaker.mobile.data.ago
+import az.adiak.teammaker.mobile.data.gainSince
+import az.adiak.teammaker.mobile.data.myPointEvents
+import az.adiak.teammaker.mobile.data.rankOf
+import az.adiak.teammaker.mobile.data.weekBars
 import az.adiak.teammaker.mobile.i18n.I18n
 import az.adiak.teammaker.mobile.i18n.Lang
 import az.adiak.teammaker.mobile.ui.components.AdiakCard
+import az.adiak.teammaker.mobile.ui.components.AdiakProgress
+import az.adiak.teammaker.mobile.ui.components.EmptyBlock
 import az.adiak.teammaker.mobile.ui.components.InitialAvatar
+import az.adiak.teammaker.mobile.ui.components.MiniBars
 import az.adiak.teammaker.mobile.ui.components.Pill
 import az.adiak.teammaker.mobile.ui.components.SectionHeader
+import az.adiak.teammaker.mobile.ui.components.SettingRow
+import az.adiak.teammaker.mobile.ui.components.adiakTextFieldColors
 import az.adiak.teammaker.mobile.ui.theme.Adiak
 import az.adiak.teammaker.mobile.ui.theme.ThemeMode
 
+/**
+ * Full-width profile: the wide layout the web app shows in the Profile tab
+ * (assets/js/app/pages.js: profile() + settingsPage()).
+ */
 @Composable
 fun ProfileScreen(
     snapshot: Snapshot,
@@ -48,11 +74,19 @@ fun ProfileScreen(
     onTheme: (ThemeMode) -> Unit,
     onLang: (Lang) -> Unit,
     onLogout: () -> Unit,
+    onUpdateName: (String) -> Unit,
+    onChangePassword: (String, String, (String?) -> Unit) -> Unit,
 ) {
     val colors = Adiak.colors
     val me = snapshot.me
     var confirmLogout by remember { mutableStateOf(false) }
+    var editingName by remember { mutableStateOf(false) }
+    var changingPassword by remember { mutableStateOf(false) }
     val group = snapshot.groups.firstOrNull { it.id == me.groupId }
+    val rank = remember(me.points) { rankOf(me.points) }
+    val week: List<DayBar> = remember(snapshot.pointEvents, me.id) { snapshot.weekBars() }
+    val gained = remember(snapshot.pointEvents, me.id) { snapshot.gainSince() }
+    val history = remember(snapshot.pointEvents, me.id) { snapshot.myPointEvents().take(12) }
 
     Column(
         modifier = Modifier
@@ -63,65 +97,127 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InitialAvatar(me.name, size = 60.dp)
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(me.name, style = MaterialTheme.typography.displayMedium, color = colors.text)
-                Text(
-                    text = listOfNotNull(activeClass?.let { I18n.t("Class") + " " + it }, group?.name).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
+
+        // ---------- identity ----------
+        AdiakCard(padding = 18.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                InitialAvatar(me.name, size = 76.dp)
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = me.name,
+                            style = MaterialTheme.typography.displayMedium,
+                            fontSize = 24.sp,
+                            color = colors.text,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        IconButton(onClick = { editingName = true }) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = I18n.t("Name"),
+                                tint = colors.primaryText,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        activeClass?.let { Pill(text = I18n.t("Class") + " " + it) }
+                        group?.let { Pill(text = it.name) }
+                        if (me.role != "student") Pill(text = me.role)
+                    }
+                }
             }
         }
 
+        // ---------- rank ----------
         AdiakCard {
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = me.points.toString(),
-                        style = MaterialTheme.typography.displayMedium,
+                        text = rank.name,
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.primaryText,
                     )
-                    Text(I18n.t("Points"), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
-                }
-                Column {
                     Text(
-                        text = "#" + (snapshot.cohortRank(activeClass)).toString(),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = colors.text,
+                        text = I18n.t("{n} points", "n" to me.points.toString()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
                     )
-                    Text(I18n.t("Class rank"), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
                 }
-                Column {
-                    Text(
-                        text = snapshot.myTags.size.toString(),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = colors.text,
-                    )
-                    Text(I18n.t("Medals"), style = MaterialTheme.typography.bodySmall, color = colors.secondary)                }
+                Pill(text = "#" + snapshot.classRankOf(activeClass).toString())
             }
+            Spacer(Modifier.height(12.dp))
+            AdiakProgress(progress = rank.pct / 100f)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "{n}%".replace("{n}", rank.pct.toString()),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.secondary,
+            )
         }
 
-        SectionHeader(title = I18n.t("Tags"))
+        // ---------- this week ----------
+        SectionHeader(title = I18n.t("Points this week"))
         AdiakCard {
-            val tags = snapshot.myTags
-            if (tags.isEmpty()) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = I18n.t("No tags yet"),
+                    text = "+$gained",
+                    style = MaterialTheme.typography.displayLarge,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.primaryText,
+                )
+                Text(
+                    text = " " + I18n.t("Points"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            if (week.all { it.value == 0 }) {
+                Text(
+                    text = I18n.t("Earn your first point"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tags.forEach { tag ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(tag.emoji, style = MaterialTheme.typography.titleMedium)
+                MiniBars(values = week.map { it.value }, labels = week.map { it.label })
+            }
+        }
+
+        // ---------- history ----------
+        SectionHeader(title = I18n.t("Points history"))
+        AdiakCard {
+            if (history.isEmpty()) {
+                EmptyBlock(title = I18n.t("No points yet"), body = I18n.t("Earn your first point"))
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    history.forEach { event ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                text = tag.name,
+                                text = if (event.amount > 0) "+${event.amount}" else event.amount.toString(),
                                 style = MaterialTheme.typography.titleMedium,
+                                color = if (event.amount >= 0) colors.success else colors.danger,
+                                modifier = Modifier.padding(end = 10.dp),
+                            )
+                            Text(
+                                text = event.kind.ifBlank { I18n.t("Points") },
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = colors.text,
-                                modifier = Modifier.padding(start = 8.dp),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = ago(event.createdAt),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.secondary,
                             )
                         }
                     }
@@ -129,11 +225,53 @@ fun ProfileScreen(
             }
         }
 
+        // ---------- medals ----------
+        SectionHeader(title = I18n.t("Medals"))
+        AdiakCard {
+            val tags = snapshot.myTags
+            if (tags.isEmpty()) {
+                EmptyBlock(title = I18n.t("No tags yet"), body = I18n.t("Earn your first point"))
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    tags.forEach { tag ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .background(colors.chipBg, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(tag.emoji, fontSize = 17.sp)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(
+                                    text = tag.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.text,
+                                )
+                                if (tag.descr.isNotBlank()) {
+                                    Text(
+                                        text = tag.descr,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.secondary,
+                                    )
+                                }
+                            }
+                            if (tag.reward > 0) {
+                                Pill(text = "+${tag.reward} " + I18n.t("Points"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------- appearance ----------
         SectionHeader(title = I18n.t("Toggle theme"))
         AdiakCard {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 val modes = listOf(
-                    ThemeMode.Auto to "Auto",
+                    ThemeMode.Auto to I18n.t("Auto"),
                     ThemeMode.Light to I18n.t("Light"),
                     ThemeMode.Dark to I18n.t("Dark"),
                 )
@@ -148,7 +286,7 @@ fun ProfileScreen(
             }
         }
 
-        SectionHeader(title = "AZ / EN")
+        SectionHeader(title = I18n.t("Language"))
         AdiakCard {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf(Lang.Az to "AZ", Lang.En to "EN").forEachIndexed { index, (code, label) ->
@@ -162,8 +300,28 @@ fun ProfileScreen(
             }
         }
 
-        TextButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(I18n.t("Log out"), color = colors.danger, fontWeight = FontWeight.SemiBold)
+        // ---------- account ----------
+        SectionHeader(title = I18n.t("Settings"))
+        AdiakCard {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = I18n.t("Change password"),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.text,
+                    )
+                    TextButton(onClick = { changingPassword = true }) { Text(I18n.t("Open")) }
+                }
+                SettingRow(label = I18n.t("Log out")) {
+                    TextButton(onClick = { confirmLogout = true }) {
+                        Text(I18n.t("Log out"), color = colors.danger, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         }
 
         Text(
@@ -171,6 +329,24 @@ fun ProfileScreen(
             style = MaterialTheme.typography.bodySmall,
             color = colors.secondary,
             modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+        )
+    }
+
+    if (editingName) {
+        NameDialog(
+            initial = me.name,
+            onDismiss = { editingName = false },
+            onSave = {
+                editingName = false
+                onUpdateName(it)
+            },
+        )
+    }
+
+    if (changingPassword) {
+        PasswordDialog(
+            onDismiss = { changingPassword = false },
+            onSubmit = onChangePassword,
         )
     }
 
@@ -192,7 +368,100 @@ fun ProfileScreen(
     }
 }
 
-private fun Snapshot.cohortRank(activeClass: String?): Int {
+@Composable
+private fun NameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val colors = Adiak.colors
+    var value by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(I18n.t("Name"), color = colors.text) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it.take(30) },
+                singleLine = true,
+                label = { Text(I18n.t("Name")) },
+                colors = adiakTextFieldColors(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(value) }, enabled = value.trim().length >= 2) {
+                Text(I18n.t("Save"), color = colors.primaryText)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("Cancel"), color = colors.secondary) } },
+    )
+}
+
+@Composable
+private fun PasswordDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (String, String, (String?) -> Unit) -> Unit,
+) {
+    val colors = Adiak.colors
+    var current by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun submit() {
+        error = when {
+            next.length < 6 -> I18n.t("At least 6 characters")
+            next != repeat -> I18n.t("Passwords do not match")
+            else -> null
+        }
+        if (error != null) return
+        onSubmit(current, next) { message ->
+            if (message == null) onDismiss() else error = message
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(I18n.t("Change password"), color = colors.text) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = current,
+                    onValueChange = { current = it },
+                    singleLine = true,
+                    label = { Text(I18n.t("Current password")) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = adiakTextFieldColors(),
+                )
+                OutlinedTextField(
+                    value = next,
+                    onValueChange = { next = it },
+                    singleLine = true,
+                    label = { Text(I18n.t("New password")) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = adiakTextFieldColors(),
+                )
+                OutlinedTextField(
+                    value = repeat,
+                    onValueChange = { repeat = it },
+                    singleLine = true,
+                    label = { Text(I18n.t("Repeat password")) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = adiakTextFieldColors(),
+                )
+                error?.let {
+                    Text(it, color = colors.danger, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = ::submit, enabled = current.isNotBlank() && next.isNotBlank()) {
+                Text(I18n.t("Save"), color = colors.primaryText)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(I18n.t("Cancel"), color = colors.secondary) } },
+    )
+}
+
+private fun Snapshot.classRankOf(activeClass: String?): Int {
     val cohort = if (activeClass == null) profiles else profiles.filter { it.classTag == activeClass }
     return cohort.count { it.points > me.points } + 1
 }

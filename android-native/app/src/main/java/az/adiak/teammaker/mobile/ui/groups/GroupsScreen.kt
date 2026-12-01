@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,12 +60,22 @@ fun GroupsScreen(
     onCancel: (Long) -> Unit,
     onLeave: () -> Unit,
     onCreate: (String, Int) -> Unit,
+    openCreate: Boolean = false,
+    onOpenConsumed: () -> Unit = {},
 ) {
     val colors = Adiak.colors
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(GroupFilter.All) }
     var opened by remember { mutableStateOf<Group?>(null) }
     var creating by remember { mutableStateOf(false) }
+
+    // Home can ask for the create dialog through the shared tab switch.
+    LaunchedEffect(openCreate) {
+        if (openCreate) {
+            creating = true
+            onOpenConsumed()
+        }
+    }
 
     val visible = remember(snapshot, activeClass) {
         if (activeClass == null) snapshot.groups else snapshot.groups.filter { it.classTag == activeClass }
@@ -92,11 +103,22 @@ fun GroupsScreen(
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = I18n.t("Groups"),
-                style = MaterialTheme.typography.displayMedium,
-                color = colors.text,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = I18n.t("Groups"),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = colors.text,
+                )
+                if (snapshot.me.groupId == null) {
+                    TextButton(onClick = { creating = true }) {
+                        Text(I18n.t("New group"), color = colors.primaryText)
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query,

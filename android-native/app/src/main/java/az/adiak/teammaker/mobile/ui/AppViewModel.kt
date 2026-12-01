@@ -8,6 +8,7 @@ import az.adiak.teammaker.mobile.data.ApiException
 import az.adiak.teammaker.mobile.data.AppContainer
 import az.adiak.teammaker.mobile.data.Classroom
 import az.adiak.teammaker.mobile.data.MyAccess
+import az.adiak.teammaker.mobile.data.Note
 import az.adiak.teammaker.mobile.data.Snapshot
 import az.adiak.teammaker.mobile.data.SupabaseApi
 import az.adiak.teammaker.mobile.i18n.I18n
@@ -48,6 +49,9 @@ sealed interface Screen {
         val refreshing: Boolean = false,
         val offline: Boolean = false,
         val savedAt: Long? = null,
+        val notes: List<Note> = emptyList(),
+        val notesBusy: Boolean = false,
+        val notesLoaded: Boolean = false,
     ) : Screen
 
     data class Fatal(val message: String) : Screen
@@ -171,6 +175,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _state.value = _state.value.copy(
             screen = Screen.Main(snapshot = snapshot, activeClass = activeClass, classes = classes),
         )
+        // Warm the notification badge, the way the web pxBoot does.
+        loadNotes()
     }
 
     private fun isStaff(snapshot: Snapshot): Boolean {
@@ -303,6 +309,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                         classes = classes,
                         offline = false,
                         savedAt = System.currentTimeMillis(),
+                        notes = main.notes,
+                        notesLoaded = main.notesLoaded,
                     ),
                 )
             } catch (e: ApiException) {
@@ -333,6 +341,59 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun createGroup(name: String, capacity: Int) = mutate(I18n.t("New group")) {
         repo.createGroup(name.trim(), capacity)
+    }
+
+    fun updateName(name: String) {
+        val clean = name.trim()
+        if (clean.length !in 2..30) {
+            _state.value = _state.value.copy(toast = I18n.t("Name must be 2 to 30 characters"))
+            return
+        }
+        mutate(I18n.t("Saved")) { repo.updateMe(name = clean) }
+    }
+
+    // ---------- notifications ----------
+
+    private fun updateMain(block: (Screen.Main) -> Screen.Main) {
+        val main = _state.value.screen as? Screen.Main ?: return
+        _state.value = _state.value.copy(screen = block(main))
+    }
+
+    fun loadNotes() {
+        val main = _state.value.screen as? Screen.Main ?: return
+        if (main.notesBusy) return
+        _state.value = _state.value.copy(screen = main.copy(notesBusy = true))
+        viewModelScope.launch {
+            val list = repo.notes()
+            updateMain { it.copy(notes = list, notesBusy = false, notesLoaded = true) }
+        }
+    }
+
+    fun markNotesRead(ids: List<Long>? = null) {
+        viewModelScope.launch {
+            repo.markNotesRead(ids)
+            val list = repo.notes()
+            updateMain { it.copy(notes = list, notesBusy = false, notesLoaded = true) }
+        }
+    }
+
+    /** `change_my_password` answers "ok" / "wrong"; the dialog shows the error itself. */
+    fun changePassword(current: String, next: String, done: (String?) -> Unit) {
+        viewModelScope.launch {
+            val error = try {
+                when {
+                    next.length < 6 -> I18n.t("At least 6 characters")
+                    !repo.changeMyPassword(current, next) -> I18n.t("Wrong password")
+                    else -> null
+                }
+            } catch (e: ApiException) {
+                errorText(e)
+            } catch (e: Exception) {
+                I18n.t("Something went wrong. Please try again.")
+            }
+            done(error)
+            if (error == null) _state.value = _state.value.copy(toast = I18n.t("Password changed"))
+        }
     }
 
     private fun mutate(success: String, block: suspend () -> Unit) {

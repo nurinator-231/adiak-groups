@@ -2,7 +2,10 @@ package az.adiak.teammaker.mobile.data
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -77,6 +80,32 @@ class AdiakRepository(
             },
         )
     }
+
+    /** Display name / avatar (web `update_me(nm, av)`); null leaves the field untouched. */
+    suspend fun updateMe(name: String? = null, avatar: String? = null) {
+        api.rpc(
+            "update_me",
+            buildJsonObject {
+                put("nm", name?.let(::JsonPrimitive) ?: JsonNull)
+                put("av", avatar?.let(::JsonPrimitive) ?: JsonNull)
+            },
+        )
+    }
+
+    /** Notifications panel (web `notes_list`). */
+    suspend fun notes(limit: Int = 60): List<Note> = runCatching {
+        api.json.decodeFromString<List<Note>>(
+            api.rpc("notes_list", buildJsonObject { put("lim", limit) }),
+        )
+    }.getOrDefault(emptyList())
+
+    /** Marks every unread note (ids = null) or only [ids] as read; returns the updated count. */
+    suspend fun markNotesRead(ids: List<Long>? = null): Int = runCatching {
+        val body = buildJsonObject {
+            put("ids", if (ids == null) JsonNull else JsonArray(ids.map(::JsonPrimitive)))
+        }
+        api.rpc("notes_read", body).trim().toIntOrNull() ?: 0
+    }.getOrDefault(0)
 
     suspend fun changeMyPassword(current: String, next: String): Boolean {
         val raw = api.rpc(

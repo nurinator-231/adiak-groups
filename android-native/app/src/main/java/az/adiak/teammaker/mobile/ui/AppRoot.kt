@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,11 +37,15 @@ import az.adiak.teammaker.mobile.ui.components.LoadingBlock
 import az.adiak.teammaker.mobile.ui.groups.GroupsScreen
 import az.adiak.teammaker.mobile.ui.home.HomeScreen
 import az.adiak.teammaker.mobile.ui.login.LoginScreen
+import az.adiak.teammaker.mobile.ui.notifications.NotificationsScreen
 import az.adiak.teammaker.mobile.ui.onboarding.PickClassScreen
 import az.adiak.teammaker.mobile.ui.onboarding.SetPasswordScreen
 import az.adiak.teammaker.mobile.ui.profile.ProfileScreen
 import az.adiak.teammaker.mobile.ui.theme.Adiak
 import az.adiak.teammaker.mobile.ui.theme.AdiakTheme
+import az.adiak.teammaker.mobile.ui.tools.ToolsScreen
+import az.adiak.teammaker.mobile.ui.tools.ToolsState
+import az.adiak.teammaker.mobile.ui.tools.ToolsTicker
 
 @Composable
 fun AppRoot(viewModel: AppViewModel) {
@@ -116,10 +122,31 @@ private fun MainScaffold(
 ) {
     val colors = Adiak.colors
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showNotes by rememberSaveable { mutableStateOf(false) }
+    var createGroup by remember { mutableStateOf(false) }
+    val tools = remember { ToolsState() }
+    val unread = screen.notes.count { it.unread }
+
+    ToolsTicker(tools)
+
+    LaunchedEffect(showNotes) {
+        if (showNotes) viewModel.loadNotes()
+    }
+
+    if (showNotes) {
+        NotificationsScreen(
+            notes = screen.notes,
+            busy = screen.notesBusy,
+            onBack = { showNotes = false },
+            onRead = viewModel::markNotesRead,
+        )
+        return
+    }
 
     val tabs = listOf(
         I18n.t("Home") to Icons.Filled.Home,
         I18n.t("Groups") to Icons.Filled.List,
+        I18n.t("Tools") to Icons.Filled.Build,
         I18n.t("Profile") to Icons.Filled.Person,
     )
 
@@ -153,8 +180,11 @@ private fun MainScaffold(
                     activeClass = screen.activeClass,
                     refreshing = screen.refreshing,
                     offline = screen.offline,
+                    unreadCount = unread,
                     onRefresh = viewModel::refresh,
                     onOpenGroups = { tab = 1 },
+                    onOpenNotes = { showNotes = true },
+                    onCreateGroup = { createGroup = true; tab = 1 },
                 )
 
                 1 -> GroupsScreen(
@@ -164,6 +194,14 @@ private fun MainScaffold(
                     onCancel = viewModel::cancelRequest,
                     onLeave = viewModel::leaveGroup,
                     onCreate = viewModel::createGroup,
+                    openCreate = createGroup,
+                    onOpenConsumed = { createGroup = false },
+                )
+
+                2 -> ToolsScreen(
+                    snapshot = screen.snapshot,
+                    activeClass = screen.activeClass,
+                    state = tools,
                 )
 
                 else -> ProfileScreen(
@@ -174,6 +212,8 @@ private fun MainScaffold(
                     onTheme = viewModel::setTheme,
                     onLang = viewModel::setLang,
                     onLogout = viewModel::logout,
+                    onUpdateName = viewModel::updateName,
+                    onChangePassword = viewModel::changePassword,
                 )
             }
         }

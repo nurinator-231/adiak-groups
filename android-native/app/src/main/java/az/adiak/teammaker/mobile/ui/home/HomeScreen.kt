@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,12 +35,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import az.adiak.teammaker.mobile.data.Profile
 import az.adiak.teammaker.mobile.data.Snapshot
+import az.adiak.teammaker.mobile.data.gainSince
+import az.adiak.teammaker.mobile.data.weekBars
 import az.adiak.teammaker.mobile.i18n.I18n
 import az.adiak.teammaker.mobile.ui.components.AdiakCard
 import az.adiak.teammaker.mobile.ui.components.CapacityBar
 import az.adiak.teammaker.mobile.ui.components.EmptyBlock
 import az.adiak.teammaker.mobile.ui.components.InitialAvatar
+import az.adiak.teammaker.mobile.ui.components.MiniBars
 import az.adiak.teammaker.mobile.ui.components.Pill
+import az.adiak.teammaker.mobile.ui.components.PrimaryButton
 import az.adiak.teammaker.mobile.ui.components.SectionHeader
 import az.adiak.teammaker.mobile.ui.components.StatTile
 import az.adiak.teammaker.mobile.ui.theme.Adiak
@@ -51,8 +56,11 @@ fun HomeScreen(
     activeClass: String?,
     refreshing: Boolean,
     offline: Boolean,
+    unreadCount: Int,
     onRefresh: () -> Unit,
     onOpenGroups: () -> Unit,
+    onOpenNotes: () -> Unit,
+    onCreateGroup: () -> Unit,
 ) {
     val colors = Adiak.colors
     val cohort = remember(snapshot, activeClass) { cohortOf(snapshot, activeClass) }
@@ -61,6 +69,8 @@ fun HomeScreen(
     val average = if (cohort.isEmpty()) 0 else cohort.sumOf { it.points } / cohort.size
     val group = snapshot.groups.firstOrNull { it.id == me.groupId }
     val members = if (group != null) snapshot.profiles.filter { it.groupId == group.id } else emptyList()
+    val week = remember(snapshot.pointEvents, me.id) { snapshot.weekBars() }
+    val gained = remember(snapshot.pointEvents, me.id) { snapshot.gainSince() }
 
     Column(
         modifier = Modifier
@@ -100,6 +110,32 @@ fun HomeScreen(
             } else {
                 IconButton(onClick = onRefresh) {
                     Icon(Icons.Filled.Refresh, contentDescription = I18n.t("Points"), tint = colors.primaryText)
+                }
+            }
+            Box {
+                IconButton(onClick = onOpenNotes) {
+                    Icon(
+                        Icons.Filled.Notifications,
+                        contentDescription = I18n.t("Notifications"),
+                        tint = colors.primaryText,
+                    )
+                }
+                if (unreadCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 6.dp, end = 6.dp)
+                            .size(18.dp)
+                            .background(colors.danger, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (unreadCount > 9) "9+" else unreadCount.toString(),
+                            color = colors.onPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         }
@@ -176,6 +212,37 @@ fun HomeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(text = I18n.t("New group"), onClick = onCreateGroup)
+            }
+        }
+
+        SectionHeader(title = I18n.t("Points this week"))
+        AdiakCard {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = "+$gained",
+                    style = MaterialTheme.typography.displayLarge,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.primaryText,
+                )
+                Text(
+                    text = " " + I18n.t("Points"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            if (week.all { it.value == 0 }) {
+                Text(
+                    text = I18n.t("Earn your first point"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                )
+            } else {
+                MiniBars(values = week.map { it.value }, labels = week.map { it.label })
             }
         }
 
