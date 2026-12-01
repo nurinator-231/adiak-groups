@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder launcher mark: brand fill from the adia gradient brand token.
+     Replace only when the owner approves a vector logo (never redraw the logo). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M0,0h108v108h-108z"
+        android:fillColor="#7959D6" />
+    <path
+        android:pathData="M54,24L74,84H64.5L60.6,72H47.4L43.5,84H34L54,24zM50.1,63.7H57.9L54,51.2z"
+        android:fillColor="#FFFFFF" />
+</vector>
