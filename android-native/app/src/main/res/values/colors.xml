@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window colours mirror the adia background/surface tokens from assets/css/tokens.css -->
+<resources>
+    <color name="adia_background">#F4F1FD</color>
+    <color name="adia_surface">#FFFFFF</color>
+    <color name="adia_brand">#7959D6</color>
+</resources>
