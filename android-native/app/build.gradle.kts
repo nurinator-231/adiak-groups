@@ -29,12 +29,29 @@ android {
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
     }
 
+    // Release signing only from the environment (CI secrets, same keystore as the Capacitor app):
+    // ADIAK_KEYSTORE (path), ADIAK_KEYSTORE_PASSWORD, ADIAK_KEY_ALIAS, ADIAK_KEY_PASSWORD. Nothing is stored in the repo;
+    // without ADIAK_KEYSTORE the release build is unsigned.
+    val releaseKeystore: String? = System.getenv("ADIAK_KEYSTORE")
+    signingConfigs {
+        create("release") {
+            if (releaseKeystore != null) {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ADIAK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ADIAK_KEY_ALIAS")
+                keyPassword = System.getenv("ADIAK_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+            // R8 stays off until a minified build has been checked on a device (kotlinx.serialization keep rules)
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

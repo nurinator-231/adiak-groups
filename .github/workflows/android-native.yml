@@ -6,7 +6,7 @@ on:
       - "android-native/**"
       - ".github/workflows/android-native.yml"
   push:
-    branches: [feature/native-android-client]
+    branches: [feature/native-android-client, ccr-5c0c01f2-plhu9c]
     paths:
       - "android-native/**"
       - ".github/workflows/android-native.yml"
@@ -44,6 +44,11 @@ jobs:
       - name: Build debug APK
         working-directory: android-native
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      # Release configuration compiles and packages (unsigned here; signing happens only in release-native.yml)
+      - name: Build unsigned release APK + AAB
+        working-directory: android-native
+        run: ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
 
       # Fails if the theme lost its Azerbaijani glyph coverage (Android cannot render the web WOFF2 subsets)
       - name: Check bundled fonts

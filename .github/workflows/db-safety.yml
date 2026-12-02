@@ -6,7 +6,7 @@ on:
   pull_request:
     paths: ["supabase/**", "tests/db/**", "tests/sqlsafe.test.mjs", "scripts/sqlsafe.mjs", "scripts/db-migrate.mjs", ".github/workflows/db-safety.yml"]
   push:
-    branches: [main]
+    branches: [main, ccr-5c0c01f2-plhu9c]
     paths: ["supabase/**", "tests/db/**", "scripts/sqlsafe.mjs", "scripts/db-migrate.mjs"]
   workflow_dispatch:
 

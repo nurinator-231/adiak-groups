@@ -3,7 +3,7 @@ name: Android debug APK
 on:
   pull_request:
   push:
-    branches: [feature/phase-2-android, ccr-fb87e4c6-x8qay5]
+    branches: [feature/phase-2-android, ccr-fb87e4c6-x8qay5, ccr-5c0c01f2-plhu9c]
   workflow_dispatch:
 
 permissions:

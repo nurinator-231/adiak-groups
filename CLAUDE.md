@@ -102,6 +102,17 @@
 - `_notify` skips `auth.uid()`; mention pushes are skipped on devices that already get the message push.
 - Rollback: `supabase/rollback/v12_restore.sql` (restores the 14 replaced functions byte-for-byte, revokes new RPCs, keeps data).
 
+## ADIAK 1.3 / 1.4 and the native client (branch `ccr-5c0c01f2-plhu9c`)
+- 1.3 `20261125113010_v13_social_topics` was applied in production outside the repo; recorded byte-for-byte (md5 verified) + `supabase/rollback/v13_restore.sql`.
+  `topic_max` counts teams; blocking (`user_blocks`), "only my group" privacy (`user_privacy`), feedback limit settings.
+- **pg_safeupdate**: production preloads it for `authenticator` (all API traffic). Every DELETE/UPDATE reachable from an RPC needs a real WHERE
+  (never `WHERE true`). `node scripts/db-migrate.mjs check` + `tests/db/run.sh` (loads the `tests/db/safeupdate` stand-in; build once with
+  `make && sudo make install`) catch it. Fix migration `20261202100000_safeupdate_fixes.sql` (close_day, admin_clear_all_chats, admin_reset_all)
+  awaits approval. Details: `docs/ops/migrations.md`. Local apply: `node scripts/db-migrate.mjs apply --db <local url>` (atomic, ledger, drift check).
+- Native Android student client: `android-native/` (Kotlin/Compose, `az.adiak.teammaker.mobile`, PR #19), separate from `android/` (Capacitor).
+  Student-only screens; no admin UI. Strings: `node android-native/tools/gen-strings.mjs --check`. Release: `.github/workflows/release-native.yml` (`native-v*`).
+- Admin app is separate (`docs/architecture.md`): no admin item in student navigation; staff launcher only in Settings / class picker; own manifest `admin/manifest.webmanifest`.
+
 ## Token efficiency
 - Read only the files you need; use grep and line ranges. Do not re-audit the repo or dump whole files.
 - Keep reports short: changed files, commit, tests, results, open issues.
