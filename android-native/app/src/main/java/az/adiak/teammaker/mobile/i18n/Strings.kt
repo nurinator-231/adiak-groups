@@ -7,7 +7,7 @@ package az.adiak.teammaker.mobile.i18n
  *
  * Keys are the English source strings the web client uses, values are the
  * Azerbaijani translations from the same files, so both clients always say the
- * same thing. 762 entries.
+ * same thing. 766 entries.
  */
 
 enum class Lang(val code: String) {
@@ -99,6 +99,7 @@ private val Az: Map<String, String> = mapOf(
         "Announcement: {title}" to "Elan: {title}",
         "Announcements" to "Elanlar",
         "Any number of students per topic" to "Bir mövzunu istənilən sayda tələbə seçə bilər",
+        "Any number of teams per topic" to "Bir mövzunu istənilən sayda komanda seçə bilər",
         "App installed ✓" to "Tətbiq yükləndi ✓",
         "Appearance" to "Görünüş",
         "Approve" to "Təsdiqlə",
@@ -433,6 +434,7 @@ private val Az: Map<String, String> = mapOf(
         "Old Word (.doc) files are not supported. Save as DOCX or TXT." to "Köhnə Word (.doc) faylları dəstəklənmir. DOCX və ya TXT kimi saxlayın.",
         "On iPhone: tap Share, then Add to Home Screen." to "iPhone-da: «Paylaş» düyməsinə, sonra «Ana ekrana əlavə et»-ə toxunun.",
         "One student per topic" to "Hər mövzu bir tələbəyə",
+        "One team per topic" to "Hər mövzu bir komandaya",
         "online" to "onlayn",
         "Only idle students can create a group. Leave your group first." to "Yalnız qrupsuz tələbələr qrup yarada bilər. Əvvəlcə qrupunuzdan çıxın.",
         "Only my group" to "Yalnız mənim qrupum",
@@ -670,6 +672,7 @@ private val Az: Map<String, String> = mapOf(
         "Team rank" to "Komanda sırası",
         "Teams" to "Komandalar",
         "Teams are made only from students of the same class group. You can set it only once; an admin can change it later." to "Komandalar yalnız eyni akademik qrupdan olan tələbələrdən yaradılır. Bunu yalnız bir dəfə seçə bilərsiniz; sonra yalnız admin dəyişə bilər.",
+        "Teams per topic (0 = unlimited)" to "Bir mövzuya komanda sayı (0 = limitsiz)",
         "Test bonus" to "Test üzrə bonus",
         "Thank you! Sent ✓" to "Təşəkkür edirik! Göndərildi ✓",
         "That class group already exists" to "Bu sinif artıq var",
@@ -714,6 +717,7 @@ private val Az: Map<String, String> = mapOf(
         "Type your ID and password, then press Enter. Forgot it? Ask an admin to reset it." to "ID və parolunuzu yazıb Enter basın. Unutmusunuz? Adminə müraciət edin, parolunuzu sıfırlasın.",
         "Up next" to "Növbəti",
         "Up to {n} students per topic" to "Hər mövzuya ən çox {n} tələbə",
+        "Up to {n} teams per topic" to "Hər mövzuya ən çox {n} komanda",
         "upcoming" to "gözləyir",
         "Upcoming deadlines" to "Yaxınlaşan son tarixlər",
         "Upload a file below and press “Choose as final”. No approval needed." to "Aşağıda fayl yükləyin və “Final kimi seç” düyməsini basın. Təsdiq lazım deyil.",

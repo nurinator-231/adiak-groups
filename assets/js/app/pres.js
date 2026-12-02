@@ -286,10 +286,12 @@ function pxTopicsCard(ev, g) {
   const tps = PX.tp.filter(t => t.event_id === ev.id && !t.removed_at).sort((a, b) => a.position - b.position);
   if (!tps.length) return "";
   const picks = PX.tpk.filter(p => p.event_id === ev.id), mine = picks.find(p => p.user_id === uid), max = ev.topic_max == null ? 1 : ev.topic_max;
-  const can = !!g && pxMember(ev.id), lim = max === 0 ? tr("Any number of students per topic") : max === 1 ? tr("One student per topic") : tr("Up to {n} students per topic", { n: max });
+  const can = !!g && pxMember(ev.id), lim = max === 0 ? tr("Any number of teams per topic") : max === 1 ? tr("One team per topic") : tr("Up to {n} teams per topic", { n: max });
+  // since 1.3 the server counts TEAMS per topic (topic_max) and a team shares its topic: my own team never makes a topic "full" for me
+  const teamKey = (p) => p.group_id != null ? "g" + p.group_id : "u" + p.user_id;
   return `<div class="card pxtopics"><div class="row sp"><b>${ic("tasks")} ${tr("Presentation topics")}</b><small class="mu">${lim}</small></div>
     <p class="mu">${mine ? tr("Your topic is saved. You can change it until the presentation starts.") : can ? tr("Choose your topic. It is saved at once, no approval needed.") : tr("Topics chosen by the students")}</p>
-    <ol class="pxtl">${tps.map(t => { const who = picks.filter(p => p.topic_id === t.id), me = mine && mine.topic_id === t.id, full = max > 0 && who.length >= max && !me;
+    <ol class="pxtl">${tps.map(t => { const who = picks.filter(p => p.topic_id === t.id), me = mine && mine.topic_id === t.id, full = max > 0 && !me && !who.some(p => p.group_id != null && p.group_id === g) && new Set(who.map(teamKey)).size >= max;
       return `<li class="${me ? "me" : ""}${full ? " full" : ""}"><span class="ordn">${t.position}</span><div class="g"><b>${esc(t.title)}</b>${who.length ? `<br><small class="mu">${who.map(p => esc(p.user_name)).join(", ")}</small>` : ""}</div>
         ${can ? (me ? `<button class="s sm" onclick="pxCall('pres_topic_unpick',{e:${ev.id}})">${tr("Cancel")}</button>` : full ? pxChip(tr("Taken")) : `<button class="ok sm" onclick="pxCall('pres_topic_pick',{tid:${t.id}},tr('Topic saved ✓'))">${tr("Choose")}</button>`) : (me ? pxChip(tr("You"), "on") : "")}</li>`; }).join("")}</ol></div>`;
 }
@@ -460,7 +462,8 @@ Object.assign(AZ, {
   "Files": "Fayllar", "Note": "Qeyd", "Step 1 · Title": "1-ci addım · Başlıq", "Step 2 · Topic list": "2-ci addım · Mövzu siyahısı",
   "Upload your list of topics as TXT or Word (DOCX), one topic per line or paragraph. Students choose from it.": "Mövzu siyahınızı TXT və ya Word (DOCX) faylı kimi yükləyin: hər sətirdə və ya abzasda bir mövzu. Tələbələr bu siyahıdan seçir.",
   "Choose another file": "Başqa fayl seç", "Upload topic list": "Mövzu siyahısını yüklə", "Reading the file…": "Fayl oxunur…", "{n} topics found": "{n} mövzu tapıldı", "Remove": "Sil",
-  "Students per topic (0 = unlimited)": "Bir mövzuya tələbə sayı (0 = limitsiz)", "Saving…": "Yadda saxlanılır…",
+  "Students per topic (0 = unlimited)": "Bir mövzuya tələbə sayı (0 = limitsiz)", "Teams per topic (0 = unlimited)": "Bir mövzuya komanda sayı (0 = limitsiz)",
+  "Any number of teams per topic": "Bir mövzunu istənilən sayda komanda seçə bilər", "One team per topic": "Hər mövzu bir komandaya", "Up to {n} teams per topic": "Hər mövzuya ən çox {n} komanda", "Saving…": "Yadda saxlanılır…",
   "No topic list uploaded. Create the presentation without topics? You can add them later.": "Mövzu siyahısı yüklənməyib. Təqdimat mövzusuz yaradılsın? Mövzuları sonra əlavə edə bilərsiniz.",
   "Presentation created with {n} topics ✓": "Təqdimat {n} mövzu ilə yaradıldı ✓", "{n} topics read from the file ✓": "Fayldan {n} mövzu oxundu ✓", "Could not read the file": "Faylı oxumaq mümkün olmadı",
   "A presentation can have at most 300 topics": "Bir təqdimatda ən çox 300 mövzu ola bilər", "The file has no topics": "Faylda mövzu tapılmadı", "This is not a valid DOCX file": "Bu, düzgün DOCX faylı deyil",

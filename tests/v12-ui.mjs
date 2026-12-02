@@ -37,6 +37,14 @@ await H.test("item 9: student sees the topic list, a taken topic is marked, pick
   const c = calls(env, "pres_topic_pick")[0]; assert(c && c.body.tid === 2, "pick call " + JSON.stringify(c));
   await H.shot(env.page, "topics-student"); return env;
 });
+await H.test("1.3: topic limit counts teams: a teammate's topic stays open to me, another team's is taken", async () => {
+  const mine = { ...topics, pres_topic_picks: [...topics.pres_topic_picks, { event_id: 1, user_id: IDS.student2, topic_id: 2, group_id: 1, user_name: "Rəşad Əliyev" }] };
+  const env = await H.open({ user: IDS.student, over: { tables: mine } }); await goPres(env.page);
+  const card = await env.page.textContent(".pxtopics"); assert(card.includes("Hər mövzu bir komandaya"), "limit says teams: " + card.slice(0, 200));
+  assert((await env.page.textContent(".pxtopics li:first-child")).includes("Tutulub"), "other team's topic is taken");
+  assert(await env.page.$(".pxtopics li:nth-child(2) button:has-text('Seç')"), "my teammate's topic can still be chosen by me");
+  return env;
+});
 await H.test("item 9: teacher creates a presentation from a TXT topic list (title -> file -> create)", async () => {
   const acc = { uid: IDS.teacher, role: "teacher", owner: false, admin: false, perms: ["points"], class: null, group: null, teaches: [{ tag: "10A", title: "10-cu sinif A", perms: [] }], leads: [] };
   const env = await H.open({ user: IDS.teacher, over: { rpc: { my_access: acc, staff_classes: [{ tag: "10A", title: "10-cu sinif A", role: "teacher", perms: [], students: 6 }], pres_event_save: 9, pres_topics_add: 3 } } });

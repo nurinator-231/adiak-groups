@@ -121,7 +121,7 @@ function stEventForm(tag, e) {
       <label class="btn s upl">${ic("upload")} ${nt ? tr("Choose another file") : tr("Upload topic list")}<input type="file" hidden accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="stTopicsFile(this,'new')"></label>
       ${ST.topicsErr ? `<p class="err" role="alert">${esc(ST.topicsErr)}</p>` : ""}${ST.topicsBusy ? `<p class="mu">${tr("Reading the file…")}</p>` : ""}
       ${nt ? `<p class="mu"><b>${esc(nt.name)}</b> · ${tr("{n} topics found", { n: nt.items.length })} <button class="s sm" onclick="ST.newTopics=null;stKeepDraft();render()">${tr("Remove")}</button></p><ol class="pxtl prev">${nt.items.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
-      <label>${tr("Students per topic (0 = unlimited)")}${stInput("stmax", `type="number" min="0" max="50" value="${v("stmax", 1)}"`)}</label></div>`;
+      <label>${tr("Teams per topic (0 = unlimited)")}${stInput("stmax", `type="number" min="0" max="50" value="${v("stmax", 1)}"`)}</label></div>`;
   return `<div class="card"><b>${ic("present")} ${e ? tr("Edit") : tr("New presentation")}</b><div class="stform">
     <label>${e ? tr("Title") : tr("Step 1 · Title")}${stInput("stt", `maxlength="80" value="${v("stt", e ? e.title : "")}"`)}</label>
     ${topics}
@@ -223,7 +223,7 @@ function stTopics(e, frozen) {
         ${!frozen ? `<button class="s sm" onclick="stTopicEdit(${t.id})" aria-label="${tr("Edit")}">${ic("edit")}</button><button class="s sm" onclick="stTopicRemove(${t.id})" aria-label="${tr("Remove")}">${ic("trash")}</button>` : ""}</li>`; }).join("")}</ol>` : `<p class="mu">${tr("No topics yet. Upload a TXT or DOCX list.")}</p>`}
     ${nopick.length ? `<p class="mu">${tr("Not chosen yet")}: ${nopick.map(r => esc(r.user_name)).join(", ")}</p>` : ""}
     ${!frozen ? `<div class="row wrap" style="margin-top:8px"><label class="btn s upl">${ic("upload")} ${tr("Add topics from a file")}<input type="file" hidden accept=".txt,.docx" onchange="stTopicsFile(this,${e.id})"></label>
-      <label class="row" style="gap:6px">${tr("Students per topic (0 = unlimited)")} <input id="stmax${e.id}" type="number" min="0" max="50" value="${max}" style="width:70px"></label><button class="s sm" onclick="stTopicLimit(${e.id})">${tr("Save")}</button></div>` : ""}</div>`;
+      <label class="row" style="gap:6px">${tr("Teams per topic (0 = unlimited)")} <input id="stmax${e.id}" type="number" min="0" max="50" value="${max}" style="width:70px"></label><button class="s sm" onclick="stTopicLimit(${e.id})">${tr("Save")}</button></div>` : ""}</div>`;
 }
 function stTopicEdit(tid) { const t = PX.tp.find(x => x.id === tid); if (!t) return; const v = prompt(tr("Topic"), t.title); if (v && v.trim() && v.trim() !== t.title) pxCall("pres_topic_edit", { tid, ttl: v }, tr("Saved ✓")); }
 function stTopicRemove(tid) { const t = PX.tp.find(x => x.id === tid); if (!t) return; ask(tr("Remove the topic “{t}”? Students who chose it must choose again.", { t: esc(t.title) }), () => pxCall("pres_topic_remove", { tid }, tr("Removed"))); }
