@@ -1,5 +1,7 @@
 -- Persistent notifications: dedupe, per-user isolation, read sync, failure never breaks the caller.
+set local safeupdate.enabled = off;  -- fixture reset as the DB owner (never an RPC path)
 delete from public.push_outbox; delete from public.notifications;
+set local safeupdate.enabled = on;
 select test.eq(public._notify(array[test.id('s1'), test.id('s2'), test.id('s1')], 'pres.draw', '{"e":1}', '{"k":"pres","event":1}', 'draw:1:1'), 2,
   'notify fan-out deduplicates users in one call');
 select test.eq(public._notify(array[test.id('s1')], 'pres.draw', '{}', '{}', 'draw:1:1'), 0, 'same dedupe key never inserts twice');
@@ -21,7 +23,7 @@ select test.as(test.id('s1'));
 select test.eq((select count(*)::int from public.notes_list()), 2, 'notes_list returns own rows');
 select test.eq(public.notes_read(null), 2, 'mark all read');
 select test.eq(public.notes_unread_count(), 0, 'read state persisted');
-select test.throws('update public.notifications set read_at = null', 'permission denied', 'no direct UPDATE for clients');
+select test.throws('update public.notifications set read_at = null where id > 0', 'permission denied', 'no direct UPDATE for clients');
 select test.throws('insert into public.notifications(user_id, kind) values (auth.uid(), ''x.y'')', 'permission denied', 'no direct INSERT for clients');
 select test.as(test.id('outsider'));
 select test.throws('select public.notes_list()', 'not signed in', 'auth user without profile is rejected by class A RPC');

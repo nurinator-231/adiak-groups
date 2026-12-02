@@ -1,5 +1,7 @@
 -- Server-side notifications for the existing app events (persist across devices / closed app).
+set local safeupdate.enabled = off;  -- fixture reset as the DB owner (never an RPC path)
 delete from public.notifications;
+set local safeupdate.enabled = on;
 select test.as(test.id('s6'));
 select public.request_join(2);
 select test.as_db();

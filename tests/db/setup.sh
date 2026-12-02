@@ -15,10 +15,7 @@ done
 tail -n +2 supabase/history/manifest.tsv | while IFS=$'\t' read -r v n _; do
   psql "$BASE/$DB" -qc "insert into supabase_migrations.schema_migrations(version,name) values ('$v','$n')" >/dev/null; done
 if [ "${2:-}" = "--with-migrations" ]; then
-  for f in $(ls supabase/migrations/*.sql | sort); do
-    v=$(basename "$f" | cut -d_ -f1); [ "$v" -le 20261031205544 ] && continue
-    PGOPTIONS='-c client_min_messages=warning' psql "$BASE/$DB" -v ON_ERROR_STOP=1 -q -1 -f "$f" >/dev/null || { echo "migration failed: $f"; exit 1; }
-    psql "$BASE/$DB" -qc "insert into supabase_migrations.schema_migrations(version,name) values ('$v','$(basename "$f" .sql | cut -d_ -f2-)') on conflict do nothing" >/dev/null
-  done
+  # scripts/db-migrate.mjs: sqlsafe check, then each migration + its ledger row in ONE transaction (all or nothing)
+  node scripts/db-migrate.mjs apply --db "$BASE/$DB" ${MIGRATE_APPROVE:+--approve=$MIGRATE_APPROVE} >/dev/null || { node scripts/db-migrate.mjs apply --db "$BASE/$DB" ${MIGRATE_APPROVE:+--approve=$MIGRATE_APPROVE}; exit 1; }
 fi
 echo "local db $DB ready"

@@ -20,7 +20,7 @@ select test.eq((select reviewer from public.pres_scores where event_id = :e), te
 select test.as(test.id('s1'));
 select test.eq((select count(*)::int from public.pres_scores where event_id = :e), 0, 'team cannot see unpublished scores');
 select test.throws(format($q$select public.pres_score(%s, 1, '{"content":10,"delivery":5}')$q$, :e), 'permission', 'team cannot score itself');
-select test.throws($q$update public.pres_scores set total = 100$q$, 'permission denied', 'no direct write path to scores');
+select test.throws($q$update public.pres_scores set total = 100 where total is not null$q$, 'permission denied', 'no direct write path to scores');
 select test.as(test.id('tpres'));
 select test.lives(format($q$select public.pres_score(%s, 1, '{"content":9,"delivery":5}', 'Revised after Q&A')$q$, :e), 'reviewer revises the score');
 select public.pres_publish_scores(:e, true);

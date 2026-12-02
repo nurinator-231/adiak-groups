@@ -22,7 +22,7 @@ select test.lives($q$select public.owner_set_flag('maintenance', 'true')$q$, 'ow
 select test.throws($q$select public.owner_transfer('e0000000-0000-4000-8000-000000000001', 'x')$q$, 'reason', 'owner transfer needs a reason');
 select test.as_db();
 select test.eq((select count(*)::int from public.platform_audit where action = 'flag.set' and target = 'maintenance'), 1, 'flag change audited');
-select test.throws($q$delete from public.platform_audit$q$, 'cannot be deleted', 'platform audit is append-only');
+select test.throws($q$delete from public.platform_audit where id > 0$q$, 'cannot be deleted', 'platform audit is append-only');
 select test.throws($q$delete from public.profiles where id = test.id('admin')$q$, 'violates foreign key', 'the owner account cannot be deleted');
 -- class leader boundaries
 select test.as(test.id('admin'));

@@ -1,0 +1,45 @@
+name: Database safety
+
+# Static + runtime guard against "DELETE requires a WHERE clause" (pg_safeupdate in production) and unsafe migrations.
+# Local Postgres only; no secrets; never connects to Supabase.
+on:
+  pull_request:
+    paths: ["supabase/**", "tests/db/**", "tests/sqlsafe.test.mjs", "scripts/sqlsafe.mjs", "scripts/db-migrate.mjs", ".github/workflows/db-safety.yml"]
+  push:
+    branches: [main]
+    paths: ["supabase/**", "tests/db/**", "scripts/sqlsafe.mjs", "scripts/db-migrate.mjs"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  db:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Migration check (names, markers, sqlsafe, approvals)
+        run: node scripts/db-migrate.mjs check
+
+      - name: Local Postgres 16 + pg_safeupdate stand-in
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 postgresql-server-dev-16
+          (cd tests/db/safeupdate && make && sudo make install)
+          sudo pg_ctlcluster 16 main start
+          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          sudo sed -i 's/^\(host.*127.0.0.1\/32\s*\)scram-sha-256/\1trust/' /etc/postgresql/16/main/pg_hba.conf
+          sudo pg_ctlcluster 16 main reload
+
+      - name: sqlsafe + runner regression tests
+        env: { LOCAL_PG_URL: "postgresql://postgres@127.0.0.1:5432" }
+        run: node --test tests/sqlsafe.test.mjs
+
+      - name: DB tests (with safeupdate, like production's API role)
+        env: { LOCAL_PG_URL: "postgresql://postgres@127.0.0.1:5432" }
+        run: tests/db/run.sh

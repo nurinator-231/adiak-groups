@@ -1,7 +1,8 @@
 -- Regression after all migrations incl. Batch C: every client RPC and read the app uses still works for the right persona.
 select test.as(test.id('s1'));
 select test.eq((select count(*)::int from public.profiles), 9, 'student reads class profiles');
-select test.ok((select count(*) from public.groups) = 2 and (select count(*) from public.messages) >= 0 and (select count(*) from public.app_settings) = 1,
+select test.ok((select count(*) from public.groups) = 2 and (select count(*) from public.messages) >= 0 and (select count(*) from public.app_settings) = 3,  -- max_groups + feedback_limit/period (1.3)
+
   'student reads groups/messages/app_settings');
 select test.lives($q$select public.claim_session('sid-test-1')$q$, 'claim_session (auth rule unchanged)');
 select test.lives($q$select public.update_me('Student One', null)$q$, 'update_me');

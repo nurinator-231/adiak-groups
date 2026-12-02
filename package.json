@@ -10,7 +10,9 @@
     "build": "node scripts/build-www.mjs",
     "cap:sync": "cap sync android",
     "test:ui": "node tests/smoke.mjs",
-    "test:tokens": "node tests/tokens-check.mjs"
+    "test:tokens": "node tests/tokens-check.mjs",
+    "db:check": "node scripts/db-migrate.mjs check",
+    "test:sqlsafe": "node --test tests/sqlsafe.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",

@@ -31,13 +31,14 @@ select test.eq((select count(*)::int from public.pres_topics where event_id = :e
 -- staff view and management
 select test.as(test.id('tpres'));
 select test.eq((select user_name from public.pres_topic_picks where topic_id = :t2), 'Student Four', 'teacher sees who picked which topic');
-select test.lives(format('select public.pres_topic_limit(%s, 2)', :e), 'teacher allows 2 students per topic');
+-- since 1.3 (20261125113010) topic_max counts TEAMS per topic and a team holds one topic together
+select test.lives(format('select public.pres_topic_limit(%s, 2)', :e), 'teacher allows 2 teams per topic');
 select test.as(test.id('s5'));
-select test.lives(format('select public.pres_topic_pick(%s)', :t2), 'second student can share topic 2 now');
+select test.lives(format('select public.pres_topic_pick(%s)', :t2), 'a teammate joins the team''s topic 2');
 select test.as(test.id('s2'));
-select test.throws(format('select public.pres_topic_pick(%s)', :t2), 'already taken', 'third student blocked by the limit');
+select test.lives(format('select public.pres_topic_pick(%s)', :t2), 'a second team may take topic 2 at limit 2');
 select test.as(test.id('tpres'));
-select test.throws(format('select public.pres_topic_limit(%s, 1)', :e), 'more students', 'limit cannot go below current picks');
+select test.throws(format('select public.pres_topic_limit(%s, 1)', :e), 'more teams', 'limit cannot go below the teams already on a topic');
 select test.lives(format('select public.pres_topic_edit(%s, ''Kibertəhlükəsizlik və etika'')', :t2), 'teacher renames a topic');
 select test.throws(format('select public.pres_topic_edit(%s, ''Verilənlər bazası'')', :t2), 'already in the list', 'rename to a duplicate rejected');
 select test.lives(format('select public.pres_topic_release(%s, %L)', :e, test.id('s5')), 'teacher releases a pick');

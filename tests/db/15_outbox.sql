@@ -9,7 +9,9 @@ select test.eq((select count(*)::int from public.push_devices where user_id = te
 select test.eq((select lang from public.push_devices where user_id = test.id('s2')), 'az', 'language updated on refresh');
 
 -- enqueue: notification -> one outbox row per active device, plus a wake-up call
+set local safeupdate.enabled = off;  -- fixture reset as the DB owner (never an RPC path)
 delete from net._calls;
+set local safeupdate.enabled = on;
 select public._notify(array[test.id('s2')], 'pres.draw', '{}', '{"k":"pres"}', 'd1');
 select test.eq((select count(*)::int from public.push_outbox), 1, 'notification enqueued once for the device');
 select test.ok(exists(select 1 from net._calls where url like '%/push-fcm'), 'sender woken via pg_net');
@@ -27,7 +29,9 @@ select test.as_service();
 select test.eq((select count(*)::int from public.push_claim(10)), 2, 'claim returns both due rows');
 select test.eq((select count(*)::int from public.push_claim(10)), 0, 'leased rows are not claimed twice');
 select test.as_db();
+set local safeupdate.enabled = off;  -- fixture reset as the DB owner (never an RPC path)
 update public.push_outbox set lease_until = now() - interval '1 second';
+set local safeupdate.enabled = on;
 select test.as_service();
 select test.eq((select count(*)::int from public.push_claim(10)), 2, 'expired lease is reclaimed');
 -- outcomes
@@ -72,7 +76,9 @@ select test.as(test.id('s3'));
 select public.save_fcm('fcm-token-s3-bbbbbbbbbbbbbbbbbbbbbbbb', 'az');
 select test.as_db();
 alter table public.push_outbox add constraint t_break check (false) not valid;
+set local safeupdate.enabled = off;  -- fixture reset as the DB owner (never an RPC path)
 delete from public.notify_errors;
+set local safeupdate.enabled = on;
 select test.as(test.id('s1'));
 select test.lives($q$ select public.send_message('g:1', 'still works') $q$, 'send_message succeeds even if the outbox insert fails');
 select test.as_db();

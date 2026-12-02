@@ -6,7 +6,9 @@ select test.throws(format('select public.pres_pick(%s, 1)', :e), 'too many reque
 select test.as(test.id('s2'));
 select test.lives(format('select public.pres_pick(%s, 2)', :e), 'limits are per user');
 select test.as_db();
+set local safeupdate.enabled = off;  -- fixture reset as the DB owner (never an RPC path)
 update public.rate_events set at = at - interval '2 minutes';
+set local safeupdate.enabled = on;
 select test.as(test.id('s1'));
 select test.lives(format('select public.pres_pick(%s, 1)', :e), 'window slides: allowed again after a minute');
 select test.throws('select * from public.rate_events', 'permission denied', 'rate log not readable by clients');
