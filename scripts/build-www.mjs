@@ -51,6 +51,9 @@ for (const page of ["index.html", "admin/index.html"]) {
 }
 const manifest = JSON.parse(readFileSync(join(OUT, "manifest.webmanifest"), "utf8"));
 for (const i of manifest.icons || []) check("manifest.webmanifest", i.src);
+// separate admin app manifest (icons resolve relative to admin/)
+const admManifest = JSON.parse(readFileSync(join(OUT, "admin/manifest.webmanifest"), "utf8"));
+for (const i of admManifest.icons || []) check("admin/manifest.webmanifest", i.src);
 const sw = readFileSync(join(OUT, "sw.js"), "utf8");
 const shell = sw.match(/const SHELL\s*=\s*\[([\s\S]*?)\]/);
 if (!shell) fail("sw.js: SHELL list not found");

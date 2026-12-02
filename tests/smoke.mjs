@@ -75,7 +75,7 @@ await test("student desktop: side nav, real labels, no admin link", async () => 
   await page.waitForFunction(() => !window.PX || PX.on || PX.tried, null, { timeout: 5000 }).catch(() => {}); await settle(page, 300);   // ADIAK 1.0 boot finished (sidebar final)
   const labels = await page.locator("aside.side .nav button").allTextContents();
   for (const l of ["Ana səhifə", "Qruplar", "Çat", "Bildirişlər", "Alətlər", "Ayarlar"]) assert(labels.some((t) => t.includes(l)), "nav label missing: " + l);
-  assert(await page.locator('a.navlink[href="admin/index.html"]').count() === 0, "student must not see admin link");
+  assert(await page.locator('a[href*="admin/"]').count() === 0, "student must not see any admin link");
   await page.locator("aside.side .nav button", { hasText: "Qruplar" }).click(); await settle(page);
   assert(await page.locator("aside.side .nav button.on", { hasText: "Qruplar" }).count() === 1, "Groups tab not active");
   assert((await page.evaluate(() => history.state && history.state.n)) >= 1, "navigation did not push history");
@@ -111,12 +111,14 @@ await test("modal opens and closes with Escape", async () => {
   return env;
 });
 
-// 5. Müəllim: sinif avtomatik açılır, admin linki görünür
-await test("teacher: class auto-selected, admin link visible", async () => {
+// 5. Müəllim: sinif avtomatik açılır; admin paneli ayrı tətbiqdir — menyuda yox, yalnız Ayarlarda başladıcı
+await test("teacher: class auto-selected, admin app not in the navigation, launcher in settings", async () => {
   const env = await open({ user: IDS.teacher });
   const { page } = env;
   await page.waitForSelector("aside.side .nav button");
-  assert(await page.locator('a.navlink[href="admin/index.html"]').count() === 1, "teacher with panel perm should see admin link");
+  assert(await page.locator('aside.side a[href*="admin/"]').count() === 0, "admin app must not be a navigation item");
+  await page.locator("aside.side .nav button", { hasText: "Ayarlar" }).click(); await settle(page);
+  assert(await page.locator('a[href="admin/index.html"]').count() === 1, "staff launcher for the admin app missing in settings");
   assert((await page.textContent("aside.side")).includes("10A"), "class 10A not shown");
   return env;
 });

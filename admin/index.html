@@ -13,6 +13,8 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" href="../assets/icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<!-- Ayrıca quraşdırılan tətbiq "ADIAK Admin" (scope /admin/): şagird tətbiqindən keçmədən birbaşa açılır -->
+<link rel="manifest" href="manifest.webmanifest">
 <!-- Purple Edition · Admin "Ledger": tokenlər əvvəl, admin-ui.css sonda -->
 <link rel="preload" href="../assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,6 +35,8 @@
 <script src="../assets/js/admin/control.js"></script>
 <!-- Yalnız Android tətbiqində: telefonun Back düyməsi (saytda heç nə etmir) -->
 <script src="../assets/js/app/native.js"></script>
+<!-- Saytda: kök service worker (oflayn qabıq) birbaşa admin ünvanından da qeydiyyatdan keçir; Android tətbiqində yox -->
+<script>if("serviceWorker" in navigator&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){addEventListener("load",function(){navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){})})}</script>
 
 <!-- 3) Fayl yüklənməyibsə, hansının çatışmadığını yazır -->
 <script>
